@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAEZ Pedidos</title>
+    
+    <link rel="manifest" href="/manifest.json">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+    <style>
+        :root {
+            /* Tema Claro */
+            --primary-color: #F97316;
+            --primary-hover: #EA580C;
+            --background-light: #f3f4f6;
+            --card-light: #ffffff;
+            --text-light: #1f2937;
+            
+            /* Tema Oscuro */
+            --background-dark: #111827;
+            --card-dark: #1f2937;
+            --text-dark: #f9fafb;
+            --border-dark: #374151;
+
+            /* Gradiente */
+            --primary-gradient: linear-gradient(90deg, #F97316, #d946ef);
+        }
+        body { font-family: 'Inter', sans-serif; background-color: var(--background-light); color: var(--text-light); }
+        body.dark { background-color: var(--background-dark); color: var(--text-dark); }
+        .dark .bg-white { background-color: var(--card-dark); }
+        .dark .bg-gray-50 { background-color: #182133; }
+        .dark .text-gray-800 { color: var(--text-dark); }
+        .dark .text-gray-700 { color: #d1d5db; }
+        .dark .text-gray-500 { color: #9ca3af; }
+        .dark .border, .dark .border-b, .dark .border-t { border-color: var(--border-dark); }
+        .dark input, .dark select, .dark textarea { background-color: #374151; border-color: #4b5563; color: var(--text-dark); }
+        .btn-primary-gradient { background: var(--primary-gradient); color: white; font-weight: bold; padding: 0.75rem 1.5rem; border-radius: 0.5rem; transition: all 0.3s ease; border: none; background-size: 200% auto; }
+        .btn-primary-gradient:hover { background-position: right center; transform: scale(1.02); }
+        .order-card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .order-card:hover { transform: translateY(-5px); }
+        dialog[open] { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        #toast-container { position: fixed; top: 1rem; right: 1rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; }
+        .toast { padding: 1rem 1.5rem; border-radius: 0.5rem; color: white; font-weight: 500; box-shadow: 0 4px 12px rgba(0,0,0,0.15); opacity: 0; transform: translateX(100%); animation: slideIn 0.5s forwards; }
+        .toast.success { background-color: #22c55e; } .toast.error { background-color: #ef4444; }
+        @keyframes slideIn { to { opacity: 1; transform: translateX(0); } }
+        @keyframes slideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(100%); } }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div id="app" class="h-screen w-screen flex flex-col">
+        </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, getDocs, Timestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js";
+
+        // CONFIGURACIÓN DE FIREBASE (Pega tus credenciales aquí)
+        const firebaseConfig = {
+            apiKey: "AIza...",
+            authDomain: "laezz-app.firebaseapp.com",
+            projectId: "laezz-app",
+            storageBucket: "laezz-app.appspot.com",
+            messagingSenderId: "998180579339",
+            appId: "1:998180579339:web:0eb781aeccbadb9354ff0e",
+            measurementId: "G-LCSRCPG0ZE"
+        };
+
+        const appId = firebaseConfig.projectId;
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // --- SECCIÓN DE NOTIFICACIONES PUSH ---
+        const messaging = getMessaging(app);
+
+        function solicitarPermisoNotificaciones() {
+            Notification.requestPermission().then((permission) => {
+                if (permission === 'granted') {
+                    console.log('Permiso para notificaciones concedido.');
+                    // ¡OJO! Reemplaza la VAPID Key con la tuya desde la consola de Firebase
+                    const vapidKey = 'TU_VAPID_KEY_AQUÍ'; 
+                    
+                    getToken(messaging, { vapidKey: vapidKey }).then((currentToken) => {
+                        if (currentToken) {
+                            console.log('Token del dispositivo:', currentToken);
+                            showToast('¡Recibirás notificaciones!', 'success');
+                        } else {
+                            console.log('No se pudo obtener el token. Asegúrate de estar en HTTPS.');
+                        }
+                    }).catch((err) => console.log('Error al obtener el token.', err));
+                }
+            });
+        }
+
+        onMessage(messaging, (payload) => {
+            console.log('Mensaje recibido en primer plano: ', payload);
+            showToast(`🔔 ${payload.notification.title}: ${payload.notification.body}`, 'success');
+        });
+        
+        // --- INICIALIZACIÓN Y LÓGICA DE LA APP (tu código original) ---
+        // ... Pega aquí todo el resto de tu código JavaScript que ya tenías ...
+        // (constantes de DOM, estado de la app, funciones, event listeners, etc.)
+
+        // Modifica los listeners de login para solicitar el permiso
+        document.getElementById('login-tienda').addEventListener('click', () => {
+            setupAppForRole('tienda');
+            solicitarPermisoNotificaciones(); 
+        });
+        document.getElementById('login-taller').addEventListener('click', () => {
+            setupAppForRole('taller');
+            solicitarPermisoNotificaciones();
+        });
+
+        // ... El resto de tus listeners y funciones ...
+    </script>
+</body>
+</html>
